@@ -1,0 +1,9 @@
+# Allow access to image files
+<FilesMatch "\.(jpg|jpeg|png|gif|webp|svg)$">
+    Require all granted
+</FilesMatch>
+
+# Prevent access to PHP files
+<FilesMatch "\.php$">
+    Require all denied
+</FilesMatch>

@@ -1,0 +1,51 @@
+# Git Ignore File for Project Muara
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Log files
+*.log
+logs/
+admin/logs/
+auth/logs/
+
+# Upload files (keep structure, ignore contents)
+assets/uploads/*
+admin/assets/uploads/*
+auth/assets/uploads/*
+!assets/uploads/.gitkeep
+!admin/assets/uploads/.gitkeep
+!auth/assets/uploads/.gitkeep
+
+# Test files
+test-*.php
+setup-*.php
+check-*.php
+create-test-*.php
+
+# IDE/Editor
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Backup files
+*.bak
+*.backup
+*.tmp
+
+# Environment files (if using .env)
+.env
+.env.local
+.env.*.local
+
+# Composer (if using)
+vendor/
+composer.lock

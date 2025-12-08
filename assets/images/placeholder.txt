@@ -1,0 +1,57 @@
+# Placeholder Images
+
+Folder ini berisi gambar-gambar yang digunakan dalam website:
+
+## Gambar yang Diperlukan:
+
+### Homepage
+- hero-nanas.jpg (1200x800px) - Gambar hero section dengan nanas
+- about-nanas.jpg (600x400px) - Gambar tentang kami
+
+### Produk
+- default-product.jpg (400x300px) - Gambar default produk
+- keripik-nanas.jpg (400x300px) - Keripik nanas
+- manisan-nanas.jpg (400x300px) - Manisan nanas
+- selai-nanas.jpg (400x300px) - Selai nanas
+- jus-nanas.jpg (400x300px) - Jus nanas
+- smoothie-nanas.jpg (400x300px) - Smoothie nanas
+- teh-nanas.jpg (400x300px) - Teh nanas
+- nanas-kaleng.jpg (400x300px) - Nanas kaleng
+- nanas-kering.jpg (400x300px) - Nanas kering
+
+### About Page
+- about-story.jpg (600x400px) - Gambar cerita perusahaan
+
+### Team
+- team-1.jpg (300x300px) - Foto Sari Dewi (Founder)
+- team-2.jpg (300x300px) - Foto Budi Santoso (Head of Production)
+- team-3.jpg (300x300px) - Foto Maya Putri (Marketing Manager)
+
+## Sumber Gambar:
+- Unsplash.com
+- Pexels.com
+- Freepik.com
+
+## Format yang Disarankan:
+- Format: JPG atau PNG
+- Kualitas: 80-90% untuk optimasi
+- Resolusi: Sesuai dengan ukuran yang disebutkan
+- Optimasi: Gunakan tools seperti TinyPNG untuk kompresi
+
+## Catatan:
+- Pastikan semua gambar memiliki hak cipta yang sesuai
+- Optimasi ukuran file untuk performa website
+- Gunakan alt text yang deskriptif untuk aksesibilitas
+
+
+
+
+
+
+
+
+
+
+
+
+
