@@ -53,7 +53,7 @@ $stats = $stmt->get_result()->fetch_assoc();
 </head>
 <body>
     <div class="admin-container">
-        <?php include 'includes/admin-header.php'; ?>
+        <?php include __DIR__ . '/includes/admin-header.php'; ?>
         
         <div class="admin-content">
             <header class="content-header">
@@ -201,7 +201,6 @@ $stats = $stmt->get_result()->fetch_assoc();
         </div>
     </div>
 
-    <script src="../assets/js/admin.js"></script>
 </body>
 </html>
 

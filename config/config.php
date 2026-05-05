@@ -1,5 +1,5 @@
 <?php
-// Konfigurasi Aplikasi Nanas Segar
+// Konfigurasi Aplikasi Keysha Kitchen
 
 // Environment
 define('ENVIRONMENT', 'development'); // development, production
@@ -11,7 +11,7 @@ define('DB_PASSWORD', '');
 define('DB_NAME', 'project');
 
 // Application Settings
-define('APP_NAME', 'Nanas Segar');
+define('APP_NAME', 'Keysha Kitchen');
 define('APP_VERSION', '1.0.0');
 define('APP_URL', 'http://localhost/pbo');
 define('APP_ADMIN_URL', 'http://localhost/pbo/admin');
@@ -27,7 +27,7 @@ define('SMTP_PORT', 587);
 define('SMTP_USERNAME', '');
 define('SMTP_PASSWORD', '');
 define('FROM_EMAIL', 'noreply@nanassegar.com');
-define('FROM_NAME', 'Nanas Segar');
+define('FROM_NAME', 'Keysha Kitchen');
 
 // File Upload Settings
 define('MAX_FILE_SIZE', 10 * 1024 * 1024); // 10MB
@@ -43,15 +43,28 @@ define('ORDER_PREFIX', 'NS');
 define('CURRENCY', 'IDR');
 define('CURRENCY_SYMBOL', 'Rp');
 
+// Store Configuration
+define('STORE_NAME', 'Keysha Kitchen');
+define('STORE_ADDRESS', 'Keysha Kitchen, Harva Residence, Blok Harmonia 1, Sukamekar, RT 70, RW 19,
+Kelurahan Cigadung, Kecamatan Subang, Kabupaten Subang 41213');
+define('STORE_CITY', 'Subang');
+define('STORE_PHONE', '+62 812-2210-3100');
+define('STORE_LATITUDE', -6.5631198); // Dari Google Maps
+define('STORE_LONGITUDE', 107.7456966); // Dari Google Maps
+define('STORE_ZOOM', 17); // Zoom level peta (10-18)
+
 // Security Settings
 define('SESSION_TIMEOUT', 3600); // 1 hour
 define('CSRF_TOKEN_NAME', 'csrf_token');
 define('PASSWORD_MIN_LENGTH', 6);
 
 // Session Configuration (MUST BE BEFORE session_start())
-ini_set('session.cookie_httponly', 1);
-ini_set('session.use_only_cookies', 1);
-ini_set('session.cookie_secure', 0); // Set to 1 for HTTPS
+// Only set if session hasn't started yet
+if (session_status() == PHP_SESSION_NONE) {
+    ini_set('session.cookie_httponly', 1);
+    ini_set('session.use_only_cookies', 1);
+    ini_set('session.cookie_secure', 0); // Set to 1 for HTTPS
+}
 
 // Error Reporting
 if (ENVIRONMENT === 'development') {
@@ -107,14 +120,17 @@ function sanitizeInput($input) {
 }
 
 function generateCSRFToken() {
-    if (!isset($_SESSION[CSRF_TOKEN_NAME])) {
+    if (!isset($_SESSION[CSRF_TOKEN_NAME]) || empty($_SESSION[CSRF_TOKEN_NAME])) {
         $_SESSION[CSRF_TOKEN_NAME] = bin2hex(random_bytes(32));
     }
     return $_SESSION[CSRF_TOKEN_NAME];
 }
 
 function validateCSRFToken($token) {
-    return isset($_SESSION[CSRF_TOKEN_NAME]) && hash_equals($_SESSION[CSRF_TOKEN_NAME], $token);
+    if (empty($token)) {
+        return false;
+    }
+    return isset($_SESSION[CSRF_TOKEN_NAME]) && !empty($_SESSION[CSRF_TOKEN_NAME]) && hash_equals($_SESSION[CSRF_TOKEN_NAME], $token);
 }
 
 function redirect($url) {
@@ -156,9 +172,6 @@ if (!is_dir(UPLOAD_PATH)) {
     mkdir(UPLOAD_PATH, 0755, true);
 }
 ?>
-
-
-
 
 
 

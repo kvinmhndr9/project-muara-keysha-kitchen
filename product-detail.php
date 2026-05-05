@@ -1,5 +1,14 @@
 <?php
-require_once 'config/database.php';
+// Include config FIRST - session settings must be set before session_start()
+require_once __DIR__ . '/config/config.php';
+
+// Start session after config is loaded
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
+
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/cart.php';
 
 $product_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
@@ -48,56 +57,32 @@ $stmt_related->bind_param("si", $product['category_name'], $product_id);
 $stmt_related->execute();
 $result_related = $stmt_related->get_result();
 ?>
+<?php
+// Set page title
+$page_title = $product['name'];
+$page_description = substr(strip_tags($product['description']), 0, 160);
+?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $product['name']; ?> - Nanas Segar</title>
+    <title><?php echo $product['name']; ?> - <?php echo APP_NAME; ?></title>
     <link rel="stylesheet" href="assets/css/style.css">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <!-- Header -->
-    <header class="header">
-        <nav class="navbar">
-            <div class="nav-container">
-                <div class="nav-logo">
-                    <a href="index.php" style="text-decoration: none; color: inherit;">
-                        <h2><i class="fas fa-pineapple"></i> Nanas Segar</h2>
-                    </a>
-                </div>
-                <ul class="nav-menu">
-                    <li class="nav-item">
-                        <a href="index.php" class="nav-link">Beranda</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="products.php" class="nav-link">Produk</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="about.php" class="nav-link">Tentang Kami</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="contact.php" class="nav-link">Kontak</a>
-                    </li>
-                </ul>
-                <div class="hamburger">
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                </div>
-            </div>
-        </nav>
-    </header>
+    <?php include __DIR__ . '/includes/header.php'; ?>
 
     <!-- Breadcrumb -->
     <section class="breadcrumb">
         <div class="container">
             <nav class="breadcrumb-nav">
-                <a href="index.php">Beranda</a>
+                <a href="<?php echo APP_URL; ?>/index.php">Beranda</a>
                 <span>/</span>
-                <a href="products.php">Produk</a>
+                <a href="<?php echo APP_URL; ?>/products.php">Produk</a>
                 <span>/</span>
                 <span><?php echo $product['name']; ?></span>
             </nav>
@@ -144,19 +129,24 @@ $result_related = $stmt_related->get_result();
                         <div class="quantity-selector">
                             <label for="quantity">Jumlah:</label>
                             <div class="quantity-controls">
-                                <button type="button" class="qty-btn" onclick="decreaseQuantity()">-</button>
                                 <input type="number" id="quantity" value="1" min="1" max="<?php echo $product['stock']; ?>">
-                                <button type="button" class="qty-btn" onclick="increaseQuantity()">+</button>
                             </div>
                         </div>
                         <div class="action-buttons">
-                            <a href="order.php?product_id=<?php echo $product['id']; ?>" 
-                               class="btn btn-primary btn-large">
-                                <i class="fas fa-shopping-cart"></i> Pesan Sekarang
-                            </a>
-                            <button type="button" class="btn btn-outline btn-large" onclick="addToWishlist()">
-                                <i class="fas fa-heart"></i> Wishlist
-                            </button>
+                            <?php if (!empty($_SESSION['customer'])): ?>
+                                <button onclick="addToCart(<?php echo $product['id']; ?>)" 
+                                        class="btn btn-primary btn-large">
+                                    <i class="fas fa-shopping-cart"></i> Tambah ke Keranjang
+                                </button>
+                                <a href="cart.php" class="btn btn-outline btn-large">
+                                    <i class="fas fa-shopping-bag"></i> Lihat Keranjang
+                                </a>
+                            <?php else: ?>
+                                <a href="auth/login.php?redirect=<?php echo urlencode('product-detail.php?id=' . $product['id']); ?>" 
+                                   class="btn btn-primary btn-large">
+                                    <i class="fas fa-shopping-cart"></i> Login untuk Membeli
+                                </a>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
@@ -224,68 +214,176 @@ $result_related = $stmt_related->get_result();
     </section>
     <?php endif; ?>
 
-    <!-- Footer -->
-    <footer class="footer">
+    <!-- Customer Reviews -->
+    <section class="customer-reviews">
         <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3><i class="fas fa-pineapple"></i> Nanas Segar</h3>
-                    <p>UMKM olahan nanas berkualitas tinggi dengan cita rasa autentik yang menggugah selera.</p>
-                </div>
-                <div class="footer-section">
-                    <h4>Menu</h4>
-                    <ul>
-                        <li><a href="index.php">Beranda</a></li>
-                        <li><a href="products.php">Produk</a></li>
-                        <li><a href="about.php">Tentang Kami</a></li>
-                        <li><a href="contact.php">Kontak</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Produk</h4>
-                    <ul>
-                        <li><a href="products.php?kategori=Elektronik">Elektronik</a></li>
-                        <li><a href="products.php?kategori=Aksesoris">Aksesoris</a></li>
-                        <li><a href="products.php?kategori=Lainnya">Lainnya</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Kontak</h4>
-                    <p><i class="fas fa-phone"></i> +62 812-3456-7890</p>
-                    <p><i class="fas fa-envelope"></i> info@nanassegar.com</p>
-                    <p><i class="fas fa-map-marker-alt"></i> Jl. Nanas Segar No. 123</p>
-                </div>
+            <div class="section-header">
+                <h2><i class="fas fa-comments"></i> Ulasan Pelanggan</h2>
+                <p>Ulasan asli dari pelanggan yang telah membeli dan mencoba produk ini</p>
             </div>
-            <div class="footer-bottom">
-                <p>&copy; 2024 Nanas Segar. All rights reserved.</p>
-            </div>
+            <?php
+            // Query untuk ulasan real-time
+            $sql_reviews = "SELECT 
+                                u.ID_Ulasan,
+                                u.Rating,
+                                u.Isi_Ulasan,
+                                u.Tanggal_Ulasan,
+                                usr.Nama AS customer_name,
+                                tp.Tanggal_Bayar
+                            FROM t_ulasan u
+                            INNER JOIN t_user usr ON usr.ID_User = u.ID_User
+                            INNER JOIN t_pembayaran tp ON tp.ID_Pembayaran = u.ID_Pembayaran
+                            INNER JOIN t_pembelian pb ON pb.ID_Pembelian = tp.ID_Pembelian
+                            WHERE pb.ID_Produk = ? AND (tp.Status = 'selesai' OR pb.Status_Order = 'selesai')
+                            ORDER BY u.Tanggal_Ulasan DESC
+                            LIMIT 10";
+            $stmt_reviews = $conn->prepare($sql_reviews);
+            $stmt_reviews->bind_param("i", $product_id);
+            $stmt_reviews->execute();
+            $result_reviews = $stmt_reviews->get_result();
+            
+            if ($result_reviews->num_rows > 0): ?>
+                <div class="reviews-grid">
+                    <?php while($review = $result_reviews->fetch_assoc()): ?>
+                    <div class="review-card shadow-card">
+                        <div class="review-header">
+                            <div class="reviewer-avatar">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                            <div class="reviewer-info">
+                                <h4><?php echo htmlspecialchars($review['customer_name']); ?></h4>
+                                <span class="review-date"><?php echo date('d M Y', strtotime($review['Tanggal_Ulasan'] ?? $review['Tanggal_Bayar'])); ?></span>
+                            </div>
+                            <div class="review-rating">
+                                <?php for ($i = 1; $i <= 5; $i++): ?>
+                                    <i class="fas fa-star <?php echo $i <= $review['Rating'] ? 'filled' : ''; ?>"></i>
+                                <?php endfor; ?>
+                            </div>
+                        </div>
+                        <div class="review-content">
+                            <p><?php echo nl2br(htmlspecialchars($review['Isi_Ulasan'])); ?></p>
+                        </div>
+                    </div>
+                    <?php endwhile; ?>
+                </div>
+            <?php else: ?>
+                <div class="no-reviews text-center">
+                    <i class="fas fa-comment-dots fa-3x"></i>
+                    <p>Belum ada ulasan untuk produk ini.</p>
+                    <p>Jadilah yang pertama memberikan ulasan setelah pembelian Anda!</p>
+                </div>
+            <?php endif; ?>
         </div>
-    </footer>
+    </section>
 
-    <script src="assets/js/script.js"></script>
+    <?php include __DIR__ . '/includes/footer.php'; ?>
+
     <script>
-        function increaseQuantity() {
-            const quantityInput = document.getElementById('quantity');
-            const max = parseInt(quantityInput.getAttribute('max'));
-            const current = parseInt(quantityInput.value);
-            if (current < max) {
-                quantityInput.value = current + 1;
-            }
+        function addToCart(productId) {
+            const quantity = document.getElementById('quantity').value;
+            
+            // Send AJAX request instead of form submit
+            const formData = new FormData();
+            formData.append('action', 'add');
+            formData.append('product_id', productId);
+            formData.append('quantity', quantity);
+            
+            fetch('cart.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.text())
+            .then(data => {
+                // Update cart count in header
+                updateCartCount();
+                
+                // Show success message
+                showNotification('Produk berhasil ditambahkan ke keranjang!', 'success');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showNotification('Gagal menambahkan produk ke keranjang', 'error');
+            });
         }
-
-        function decreaseQuantity() {
-            const quantityInput = document.getElementById('quantity');
-            const current = parseInt(quantityInput.value);
-            if (current > 1) {
-                quantityInput.value = current - 1;
-            }
+        
+        function updateCartCount() {
+            // Fetch cart count from server
+            fetch('api/cart-count.php')
+            .then(response => response.json())
+            .then(data => {
+                const cartCount = document.getElementById('cart-count');
+                if (data.count > 0) {
+                    if (!cartCount) {
+                        // Create cart count badge if it doesn't exist
+                        const cartBtn = document.querySelector('.nav-cart-btn');
+                        const newBadge = document.createElement('span');
+                        newBadge.id = 'cart-count';
+                        newBadge.className = 'cart-count';
+                        newBadge.textContent = data.count;
+                        cartBtn.appendChild(newBadge);
+                    } else {
+                        cartCount.textContent = data.count;
+                    }
+                } else {
+                    if (cartCount) {
+                        cartCount.remove();
+                    }
+                }
+            })
+            .catch(error => console.error('Error updating cart count:', error));
         }
-
-        function addToWishlist() {
-            alert('Produk ditambahkan ke wishlist!');
+        
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.textContent = message;
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#2E8B57' : '#dc3545'};
+                color: white;
+                padding: 1rem 1.5rem;
+                border-radius: 8px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 9999;
+                animation: slideIn 0.3s ease-in-out;
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Auto remove after 3 seconds
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease-in-out';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
         }
     </script>
+    
+    <style>
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+    </style>
+    
 </body>
 </html>
-
-

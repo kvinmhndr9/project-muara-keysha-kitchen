@@ -7,6 +7,12 @@ if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
+// Disable caching
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Cache-Control: post-check=0, pre-check=0", false);
+header("Pragma: no-cache");
+header("Expires: 0");
+
 require_admin_login();
 $admin = current_admin();
 
@@ -59,82 +65,88 @@ function handle_image_upload(string $field_name, string $current_file = ''): str
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $action = $_POST['action'] ?? '';
+    $token = $_POST['csrf_token'] ?? '';
+    if (!validateCSRFToken($token)) {
+        header('Location: products.php?error=' . urlencode('Token tidak valid.'));
+        exit;
+    } else {
+        $action = $_POST['action'] ?? '';
 
-    try {
-        if ($action === 'add') {
-            $name = trim($_POST['name'] ?? '');
-            $description = trim($_POST['description'] ?? '');
-            $price = floatval($_POST['price'] ?? 0);
-            $stock = intval($_POST['stock'] ?? 0);
-            $category = trim($_POST['category'] ?? '');
+        try {
+            if ($action === 'add') {
+                $name = trim($_POST['name'] ?? '');
+                $description = trim($_POST['description'] ?? '');
+                $price = floatval($_POST['price'] ?? 0);
+                $stock = intval($_POST['stock'] ?? 0);
+                $category = trim($_POST['category'] ?? '');
 
-            if ($name === '' || $description === '' || $price <= 0 || $stock < 0 || $category === '') {
-                throw new RuntimeException('Semua field wajib diisi dengan benar.');
+                if ($name === '' || $description === '' || $price <= 0 || $stock < 0 || $category === '') {
+                    throw new RuntimeException('Semua field wajib diisi dengan benar.');
+                }
+
+                $image = handle_image_upload('imageFile', '');
+
+                $sql = "INSERT INTO t_produk (Nama_Produk, Deskripsi, Harga, Stok, Gambar, Kategori)
+                        VALUES (?, ?, ?, ?, ?, ?)";
+                $stmt = $conn->prepare($sql);
+                $stmt->bind_param("ssdiss", $name, $description, $price, $stock, $image, $category);
+                $stmt->execute();
+
+                header('Location: products.php?success=' . urlencode('Produk berhasil ditambahkan!'));
+                exit;
             }
 
-            $image = handle_image_upload('imageFile', '');
+            if ($action === 'edit') {
+                $id = intval($_POST['id'] ?? 0);
+                $name = trim($_POST['name'] ?? '');
+                $description = trim($_POST['description'] ?? '');
+                $price = floatval($_POST['price'] ?? 0);
+                $stock = intval($_POST['stock'] ?? 0);
+                $category = trim($_POST['category'] ?? '');
+                $image = trim($_POST['image'] ?? '');
 
-            $sql = "INSERT INTO t_produk (Nama_Produk, Deskripsi, Harga, Stok, Gambar, Kategori)
-                    VALUES (?, ?, ?, ?, ?, ?)";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param("ssdiss", $name, $description, $price, $stock, $image, $category);
-            $stmt->execute();
+                if ($id <= 0 || $name === '' || $description === '' || $price <= 0 || $stock < 0 || $category === '') {
+                    throw new RuntimeException('Semua field wajib diisi dengan benar.');
+                }
 
-            header('Location: products.php?success=' . urlencode('Produk berhasil ditambahkan!'));
-            exit;
+                $image = handle_image_upload('imageFile', $image);
+
+                $sql = "UPDATE t_produk
+                        SET Nama_Produk = ?, Deskripsi = ?, Harga = ?, Stok = ?, Gambar = ?, Kategori = ?
+                        WHERE ID_Produk = ?";
+                $stmt = $conn->prepare($sql);
+                $stmt->bind_param("ssdissi", $name, $description, $price, $stock, $image, $category, $id);
+                $stmt->execute();
+
+                header('Location: products.php?success=' . urlencode('Produk berhasil diperbarui!'));
+                exit;
+            }
+
+            if ($action === 'delete') {
+                $id = intval($_POST['id'] ?? 0);
+                if ($id <= 0) {
+                    throw new RuntimeException('Produk tidak ditemukan.');
+                }
+
+                $stmt = $conn->prepare("SELECT Gambar FROM t_produk WHERE ID_Produk = ?");
+                $stmt->bind_param("i", $id);
+                $stmt->execute();
+                $image_row = $stmt->get_result()->fetch_assoc();
+
+                $stmt = $conn->prepare("DELETE FROM t_produk WHERE ID_Produk = ?");
+                $stmt->bind_param("i", $id);
+                $stmt->execute();
+
+                if (!empty($image_row['Gambar'])) {
+                    delete_product_image($image_row['Gambar']);
+                }
+
+                header('Location: products.php?success=' . urlencode('Produk berhasil dihapus!'));
+                exit;
+            }
+        } catch (RuntimeException $e) {
+            $error_message = $e->getMessage();
         }
-
-        if ($action === 'edit') {
-            $id = intval($_POST['id'] ?? 0);
-            $name = trim($_POST['name'] ?? '');
-            $description = trim($_POST['description'] ?? '');
-            $price = floatval($_POST['price'] ?? 0);
-            $stock = intval($_POST['stock'] ?? 0);
-            $category = trim($_POST['category'] ?? '');
-            $image = trim($_POST['image'] ?? '');
-
-            if ($id <= 0 || $name === '' || $description === '' || $price <= 0 || $stock < 0 || $category === '') {
-                throw new RuntimeException('Semua field wajib diisi dengan benar.');
-            }
-
-            $image = handle_image_upload('imageFile', $image);
-
-            $sql = "UPDATE t_produk
-                    SET Nama_Produk = ?, Deskripsi = ?, Harga = ?, Stok = ?, Gambar = ?, Kategori = ?
-                    WHERE ID_Produk = ?";
-            $stmt = $conn->prepare($sql);
-            $stmt->bind_param("ssdissi", $name, $description, $price, $stock, $image, $category, $id);
-            $stmt->execute();
-
-            header('Location: products.php?success=' . urlencode('Produk berhasil diperbarui!'));
-            exit;
-        }
-
-        if ($action === 'delete') {
-            $id = intval($_POST['id'] ?? 0);
-            if ($id <= 0) {
-                throw new RuntimeException('Produk tidak ditemukan.');
-            }
-
-            $stmt = $conn->prepare("SELECT Gambar FROM t_produk WHERE ID_Produk = ?");
-            $stmt->bind_param("i", $id);
-            $stmt->execute();
-            $image_row = $stmt->get_result()->fetch_assoc();
-
-            $stmt = $conn->prepare("DELETE FROM t_produk WHERE ID_Produk = ?");
-            $stmt->bind_param("i", $id);
-            $stmt->execute();
-
-            if (!empty($image_row['Gambar'])) {
-                delete_product_image($image_row['Gambar']);
-            }
-
-            header('Location: products.php?success=' . urlencode('Produk berhasil dihapus!'));
-            exit;
-        }
-    } catch (RuntimeException $e) {
-        $error_message = $e->getMessage();
     }
 }
 
@@ -148,16 +160,6 @@ while ($row = $categoryResult->fetch_assoc()) {
 
 $edit_product = null;
 $open_edit_modal = false;
-if (isset($_GET['action'], $_GET['id']) && $_GET['action'] === 'edit') {
-    $edit_id = intval($_GET['id']);
-    $stmt = $conn->prepare("SELECT ID_Produk, Nama_Produk, Deskripsi, Harga, Stok, Gambar, Kategori FROM t_produk WHERE ID_Produk = ?");
-    $stmt->bind_param("i", $edit_id);
-    $stmt->execute();
-    $edit_product = $stmt->get_result()->fetch_assoc();
-    if ($edit_product) {
-        $open_edit_modal = true;
-    }
-}
 
 $open_add_modal = (isset($_GET['open']) && $_GET['open'] === 'add');
 ?>
@@ -169,14 +171,14 @@ $open_add_modal = (isset($_GET['open']) && $_GET['open'] === 'add');
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>1.6 Kelola Produk - Admin Panel</title>
+    <title>Kelola Produk - Admin Panel</title>
     <link rel="stylesheet" href="../assets/css/admin.css?v=<?php echo time(); ?>">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="admin-container">
-        <?php include 'includes/admin-header.php'; ?>
+        <?php include __DIR__ . '/includes/admin-header.php'; ?>
         
         <div class="admin-content">
             <?php if ($success_message): ?>
@@ -195,8 +197,8 @@ $open_add_modal = (isset($_GET['open']) && $_GET['open'] === 'add');
 
             <div class="page-header">
                 <div>
-                    <h1><i class="fas fa-box"></i> 1.6 Kelola Produk</h1>
-                    <p>Create, read, update, delete produk (sesuai DFD 1.6)</p>
+                    <h1><i class="fas fa-box"></i>Kelola Produk</h1>
+                    <p>Create, read, update, delete produk</p>
                 </div>
                 <a href="products.php?open=add#addProductModal" class="btn btn-primary">
                     <i class="fas fa-plus"></i> Tambah Produk
@@ -240,13 +242,14 @@ $open_add_modal = (isset($_GET['open']) && $_GET['open'] === 'add');
                                     </td>
                                     <td>
                                         <div class="action-buttons">
-                                            <a href="?action=edit&id=<?php echo $product['ID_Produk']; ?>#editProductModal" class="btn btn-sm btn-info">
+                                            <a href="product-edit.php?id=<?php echo $product['ID_Produk']; ?>" class="btn btn-sm btn-warning">
                                                 <i class="fas fa-edit"></i>
                                             </a>
-                                            <form method="POST" onsubmit="return confirm('Hapus produk ini?');">
+                                            <form method="POST" style="display:inline;">
+                                                <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
                                                 <input type="hidden" name="action" value="delete">
                                                 <input type="hidden" name="id" value="<?php echo $product['ID_Produk']; ?>">
-                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Apakah Anda yakin ingin menghapus produk ini?');">
                                                     <i class="fas fa-trash"></i>
                                                 </button>
                                             </form>
@@ -273,23 +276,27 @@ $open_add_modal = (isset($_GET['open']) && $_GET['open'] === 'add');
     </datalist>
 
     <div id="addProductModal" class="modal <?php echo $open_add_modal ? 'open' : ''; ?>">
-        <div class="modal-content">
+        <div class="modal-content" style="max-width: 600px;">
             <div class="modal-header">
                 <h2><i class="fas fa-plus"></i> Tambah Produk</h2>
                 <a href="products.php" class="close" aria-label="Tutup">&times;</a>
             </div>
             <div class="modal-body">
                 <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
                     <input type="hidden" name="action" value="add">
+                    
                     <div class="form-group">
                         <label>Nama Produk *</label>
                         <input type="text" name="name" required>
                     </div>
+                    
                     <div class="form-group">
                         <label>Deskripsi *</label>
-                        <textarea name="description" rows="4" required></textarea>
+                        <textarea name="description" rows="3" required></textarea>
                     </div>
-                    <div class="form-row">
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                         <div class="form-group">
                             <label>Harga *</label>
                             <input type="number" name="price" step="0.01" required>
@@ -299,15 +306,18 @@ $open_add_modal = (isset($_GET['open']) && $_GET['open'] === 'add');
                             <input type="number" name="stock" min="0" required>
                         </div>
                     </div>
+                    
                     <div class="form-group">
                         <label>Kategori *</label>
                         <input type="text" name="category" list="category-list" required>
                     </div>
+                    
                     <div class="form-group">
                         <label>Gambar Produk</label>
                         <input type="file" name="imageFile" accept="image/*">
                     </div>
-                    <div class="form-actions">
+                    
+                    <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem;">
                         <a href="products.php" class="btn btn-secondary">Batal</a>
                         <button type="submit" class="btn btn-primary">Simpan</button>
                     </div>
@@ -316,61 +326,22 @@ $open_add_modal = (isset($_GET['open']) && $_GET['open'] === 'add');
         </div>
     </div>
 
-    <div id="editProductModal" class="modal <?php echo $open_edit_modal ? 'open' : ''; ?>">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2><i class="fas fa-edit"></i> Edit Produk</h2>
-                <a href="products.php" class="close" aria-label="Tutup">&times;</a>
-            </div>
-            <div class="modal-body">
-                <?php if ($edit_product): ?>
-                <form method="POST" enctype="multipart/form-data">
-                    <input type="hidden" name="action" value="edit">
-                    <input type="hidden" name="id" value="<?php echo $edit_product['ID_Produk']; ?>">
-                    <input type="hidden" name="image" value="<?php echo htmlspecialchars($edit_product['Gambar']); ?>">
-
-                    <div class="form-group">
-                        <label>Nama Produk *</label>
-                        <input type="text" name="name" value="<?php echo htmlspecialchars($edit_product['Nama_Produk']); ?>" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Deskripsi *</label>
-                        <textarea name="description" rows="4" required><?php echo htmlspecialchars($edit_product['Deskripsi']); ?></textarea>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label>Harga *</label>
-                            <input type="number" name="price" step="0.01" value="<?php echo $edit_product['Harga']; ?>" required>
-                        </div>
-                        <div class="form-group">
-                            <label>Stok *</label>
-                            <input type="number" name="stock" min="0" value="<?php echo $edit_product['Stok']; ?>" required>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Kategori *</label>
-                        <input type="text" name="category" list="category-list" value="<?php echo htmlspecialchars($edit_product['Kategori']); ?>" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Gambar Produk</label>
-                        <input type="file" name="imageFile" accept="image/*">
-                        <?php if ($edit_product['Gambar']): ?>
-                            <img src="../assets/images/products/<?php echo htmlspecialchars($edit_product['Gambar']); ?>" alt="Gambar produk" class="preview-image">
-                        <?php else: ?>
-                            <img src="../assets/images/default-product.jpg" alt="Gambar produk" class="preview-image">
-                        <?php endif; ?>
-                    </div>
-                    <div class="form-actions">
-                        <a href="products.php" class="btn btn-secondary">Batal</a>
-                        <button type="submit" class="btn btn-primary">Simpan</button>
-                    </div>
-                </form>
-                <?php else: ?>
-                    <p>Produk tidak ditemukan.</p>
-                <?php endif; ?>
-            </div>
-        </div>
     </div>
+
+    <script>
+        // Auto-remove success message after page refresh
+        window.addEventListener('load', function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('success')) {
+                // Remove success param from URL after page load
+                setTimeout(function() {
+                    // Clean URL tanpa success parameter
+                    const newUrl = window.location.pathname;
+                    window.history.replaceState({}, document.title, newUrl);
+                }, 2000);
+            }
+        });
+    </script>
 </body>
 </html>
 

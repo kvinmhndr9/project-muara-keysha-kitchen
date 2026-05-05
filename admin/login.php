@@ -1,12 +1,13 @@
 <?php
-require_once '../config/config.php';
-require_once '../config/database.php';
+// Include config FIRST - session settings must be set before session_start()
+require_once __DIR__ . '/../config/config.php';
 
 if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
-require_once '../includes/auth.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/auth.php';
 
 $error_message = null;
 $login_success = false;
@@ -28,18 +29,16 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     } elseif ($username !== ADMIN_USERNAME || !verify_admin_password($password, ADMIN_PASSWORD)) {
         $error_message = 'Username atau password salah!';
     } else {
-        // Login admin tanpa menyimpan di t_user
         login_admin_session([
             'id' => 0,
             'name' => 'Administrator',
             'email' => ADMIN_USERNAME,
             'Role' => 'admin'
         ]);
-        
-        // Verify session was set
+
         if (current_admin()) {
-            // Set a flag for successful login
-            $login_success = true;
+            header('Location: dashboard.php');
+            exit;
         } else {
             $error_message = 'Gagal membuat session. Silakan coba lagi.';
         }
@@ -54,33 +53,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Login Admin - Nanas Segar</title>
+    <title>Login Admin - <?php echo APP_NAME; ?></title>
     <link rel="stylesheet" href="../assets/css/admin.css?v=<?php echo time(); ?>">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <?php if (isset($login_success) && $login_success): ?>
-    <script>
-        // Redirect after successful login
-        window.location.href = 'dashboard.php';
-    </script>
-    <?php endif; ?>
 </head>
 <body class="login-page">
-    <?php if (isset($login_success) && $login_success): ?>
-        <!-- Redirect page -->
-        <div class="login-container">
-            <div class="login-card" style="text-align: center; padding: 40px;">
-                <div style="font-size: 48px; margin-bottom: 20px;">
-                    <i class="fas fa-check-circle" style="color: #2d8659;"></i>
-                </div>
-                <h2 style="color: #2d8659; margin-bottom: 10px;">Login Berhasil!</h2>
-                <p style="color: #666; margin-bottom: 20px;">Anda akan dialihkan ke dashboard dalam beberapa detik...</p>
-                <a href="dashboard.php" class="btn btn-primary" style="display: inline-block; padding: 10px 20px; text-decoration: none;">
-                    Klik di sini jika tidak dialihkan otomatis
-                </a>
-            </div>
-        </div>
-    <?php else: ?>
         <div class="login-card">
             <div class="login-header">
                 <div class="logo-display">
@@ -119,11 +97,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             
         </div>
     </div>
-    <?php endif; ?>
 </body>
 </html>
-
-
 
 
 

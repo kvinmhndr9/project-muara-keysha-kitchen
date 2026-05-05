@@ -1,12 +1,12 @@
 <?php
-require_once 'config/config.php';
-require_once 'config/database.php';
-require_once 'includes/auth.php';
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/auth.php';
 
 $page_title = "Tentang Kami - Keysha Kitchen";
 $page_description = "Kenali lebih dekat UMKM olahan nanas berkualitas tinggi Keysha Kitchen";
 ?>
-<?php include 'includes/header.php'; ?>
+<?php include __DIR__ . '/includes/header.php'; ?>
 
     <!-- Page Header -->
     <section class="page-header">
@@ -23,7 +23,7 @@ $page_description = "Kenali lebih dekat UMKM olahan nanas berkualitas tinggi Key
                 <div class="about-text">
                     <h2>Sejarah Kami</h2>
                     <p>
-                        Nanas Segar didirikan pada tahun 2020 dengan visi untuk menyediakan olahan nanas berkualitas tinggi 
+                        Keysha Kitchen didirikan pada tahun 2020 dengan visi untuk menyediakan olahan nanas berkualitas tinggi 
                         yang mempertahankan rasa autentik dan kaya nutrisi. Berawal dari sebuah dapur kecil di rumah, 
                         kami telah berkembang menjadi UMKM yang dikenal luas di wilayah Jawa Barat.
                     </p>
@@ -59,10 +59,6 @@ $page_description = "Kenali lebih dekat UMKM olahan nanas berkualitas tinggi Key
                         </div>
                     </div>
                 </div>
-                
-                <div class="about-image">
-                    <img src="assets/images/about-nanas.jpg" alt="Proses Produksi Nanas Segar" class="about-img">
-                </div>
             </div>
         </div>
     </section>
@@ -72,31 +68,33 @@ $page_description = "Kenali lebih dekat UMKM olahan nanas berkualitas tinggi Key
         <div class="container">
             <div class="section-header">
                 <h2>Tim Kami</h2>
-                <p>Orang-orang di balik kesuksesan Nanas Segar</p>
+                <p>Orang-orang di balik kesuksesan Keysha Kitchen</p>
             </div>
             <div class="team-grid">
                 <div class="team-member">
                     <div class="member-image">
-                        <img src="assets/images/team1.jpg" alt="Founder" class="member-img">
+                        <div class="member-placeholder">
+                            <i class="fas fa-user-circle"></i>
+                        </div>
                     </div>
                     <div class="member-info">
-                        <h3>Budi Santoso</h3>
-                        <p class="position">Founder & CEO</p>
-                        <p>Berpengalaman lebih dari 10 tahun dalam industri makanan</p>
+                        <h3>Erwin Pramadya</h3>
+                        <p class="position">Owner</p>
                     </div>
                 </div>
                 <div class="team-member">
                     <div class="member-image">
-                        <img src="assets/images/team2.jpg" alt="Produksi" class="member-img">
+                        <div class="member-placeholder">
+                            <i class="fas fa-user-circle"></i>
+                        </div>
                     </div>
                     <div class="member-info">
-                        <h3>Ani Wijaya</h3>
-                        <p class="position">Kepala Produksi</p>
-                        <p>Ahli dalam pengolahan dan pengawetan alami</p>
+                        <h3>Dewi Susiana</h3>
+                        <p class="position">Owner</p>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <?php include 'includes/footer.php'; ?>
+    <?php include __DIR__ . '/includes/footer.php'; ?>

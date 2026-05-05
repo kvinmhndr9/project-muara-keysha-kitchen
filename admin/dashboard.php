@@ -29,13 +29,13 @@ $total_revenue = $conn->query("SELECT COALESCE(SUM(Total_Harga),0) AS s FROM t_p
 </head>
 <body>
     <div class="admin-container">
-        <?php include 'includes/admin-header.php'; ?>
+        <?php include __DIR__ . '/includes/admin-header.php'; ?>
         
         <div class="admin-content">
             <div class="page-header">
                 <div>
                     <h1><i class="fas fa-tachometer-alt"></i> Dashboard</h1>
-                    <p>Ringkasan Sistem Informasi Akuntansi Makanan Olahan Nanas</p>
+                    <p>Sistem Informasi Pemesanan Online Makanan Olahan Nanas di UMKM Keysha Kitchen</p>
                 </div>
             </div>
 
@@ -58,7 +58,7 @@ $total_revenue = $conn->query("SELECT COALESCE(SUM(Total_Harga),0) AS s FROM t_p
                     <div class="stat-icon"><i class="fas fa-money-bill-wave"></i></div>
                     <div class="stat-content">
                         <h3>Rp <?php echo number_format($total_revenue, 0, ',', '.'); ?></h3>
-                        <p>Total Pendapatan</p>
+                        <p>Total Pendapatan Pesanan Masuk</p>
                     </div>
                 </div>
             </div>
@@ -66,5 +66,6 @@ $total_revenue = $conn->query("SELECT COALESCE(SUM(Total_Harga),0) AS s FROM t_p
     </div>
 </body>
 </html>
+
 
 

@@ -1,7 +1,13 @@
 <?php
+// Include config FIRST - session settings must be set before session_start()
 require_once __DIR__ . '/../config/config.php';
+
+// Start session setelah config di-load
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
+
 require_once __DIR__ . '/../config/database.php';
-session_start();
 
 $error = '';
 $success = '';
@@ -47,35 +53,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+// Set page title for header
+$page_title = "Daftar Pelanggan";
+$page_description = "Buat akun baru untuk mulai berbelanja di Keysha Kitchen";
+
+// Include header
+include __DIR__ . '/../includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Daftar Pelanggan</title>
-	<link rel="stylesheet" href="/pbo/assets/css/style.css">
-	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-</head>
-<body>
-	<header class="auth-header">
-		<div class="auth-header-content">
-			<div class="nav-logo">
-				<img src="/pbo/assets/images/logo-keysha.png" alt="Keysha Kitchen" class="brand-logo">
-				<a href="/pbo/index.php" style="text-decoration: none; color: inherit;">
-					<h2><i class="fas fa-pineapple"></i> Keysha Kitchen</h2>
-				</a>
-			</div>
-		</div>
-	</header>
 
 	<section class="checkout-section">
 		<div class="container">
 			<div class="checkout-content">
 				<div class="checkout-form-container auth-form-wrapper">
 					<div class="auth-back-btn-wrapper">
-						<a href="/pbo/index.php" class="auth-back-btn">
+						<a href="../index.php" class="auth-back-btn">
 							<i class="fas fa-arrow-right"></i>
 						</a>
 					</div>
@@ -183,7 +175,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 							<span>DAFTAR SEKARANG</span>
 						</button>
 						
-				<a href="/pbo/auth/login.php" class="auth-btn-secondary">
+				<a href="login.php" class="auth-btn-secondary">
 					<i class="fas fa-sparkles"></i>
 					<span>SUDAH PUNYA AKUN? LOGIN</span>
 				</a>
@@ -192,6 +184,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			</div>
 		</div>
 	</section>
-</body>
-</html>
+
+<?php include __DIR__ . '/../includes/footer.php'; ?>
 

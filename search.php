@@ -1,5 +1,11 @@
 <?php
-require_once 'config/database.php';
+require_once __DIR__ . '/config/config.php';
+require_once __DIR__ . '/config/database.php';
+
+// Start session after config is loaded
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
 
 $query = isset($_GET['q']) ? trim($_GET['q']) : '';
 $category = isset($_GET['kategori']) ? trim($_GET['kategori']) : '';
@@ -68,49 +74,14 @@ if (!empty($query)) {
 // Get categories for filter
 $sql_categories = "SELECT DISTINCT Kategori FROM t_produk WHERE Kategori IS NOT NULL AND Kategori <> '' ORDER BY Kategori";
 $result_categories = $conn->query($sql_categories);
+
+// Set page title
+$page_title = "Pencarian Produk";
+$page_description = "Temukan produk olahan nanas yang Anda cari";
+
+// Include header
+include __DIR__ . '/includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pencarian - Nanas Segar</title>
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-</head>
-<body>
-    <!-- Header -->
-    <header class="header">
-        <nav class="navbar">
-            <div class="nav-container">
-                <div class="nav-logo">
-                    <a href="index.php" style="text-decoration: none; color: inherit;">
-                        <h2><i class="fas fa-pineapple"></i> Nanas Segar</h2>
-                    </a>
-                </div>
-                <ul class="nav-menu">
-                    <li class="nav-item">
-                        <a href="index.php" class="nav-link">Beranda</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="products.php" class="nav-link">Produk</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="about.php" class="nav-link">Tentang Kami</a>
-                    </li>
-                    <li class="nav-item">
-                        <a href="contact.php" class="nav-link">Kontak</a>
-                    </li>
-                </ul>
-                <div class="hamburger">
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                    <span class="bar"></span>
-                </div>
-            </div>
-        </nav>
-    </header>
 
     <!-- Page Header -->
     <section class="page-header">
@@ -206,7 +177,7 @@ $result_categories = $conn->query($sql_categories);
                         <i class="fas fa-search"></i>
                         <h3>Tidak ada produk ditemukan</h3>
                         <p>Coba gunakan kata kunci lain atau pilih kategori yang berbeda</p>
-                        <a href="products.php" class="btn btn-primary">Lihat Semua Produk</a>
+                        <a href="<?php echo APP_URL; ?>/products.php" class="btn btn-primary">Lihat Semua Produk</a>
                     </div>
                 <?php endif; ?>
             <?php else: ?>
@@ -234,49 +205,7 @@ $result_categories = $conn->query($sql_categories);
         </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h3><i class="fas fa-pineapple"></i> Nanas Segar</h3>
-                    <p>UMKM olahan nanas berkualitas tinggi dengan cita rasa autentik yang menggugah selera.</p>
-                </div>
-                <div class="footer-section">
-                    <h4>Menu</h4>
-                    <ul>
-                        <li><a href="index.php">Beranda</a></li>
-                        <li><a href="products.php">Produk</a></li>
-                        <li><a href="about.php">Tentang Kami</a></li>
-                        <li><a href="contact.php">Kontak</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Produk</h4>
-                    <ul>
-                        <li><a href="products.php?kategori=Elektronik">Elektronik</a></li>
-                        <li><a href="products.php?kategori=Aksesoris">Aksesoris</a></li>
-                        <li><a href="products.php?kategori=Lainnya">Lainnya</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Kontak</h4>
-                    <p><i class="fas fa-phone"></i> +62 812-3456-7890</p>
-                    <p><i class="fas fa-envelope"></i> info@nanassegar.com</p>
-                    <p><i class="fas fa-map-marker-alt"></i> Jl. Nanas Segar No. 123</p>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2024 Nanas Segar. All rights reserved.</p>
-            </div>
-        </div>
-    </footer>
-
-    <script src="assets/js/script.js"></script>
-</body>
-</html>
-
-<style>
+    <?php include __DIR__ . '/includes/footer.php'; ?><style>
 .search-section {
     padding: 2rem 0;
     background: #f8f9fa;
@@ -450,3 +379,5 @@ $result_categories = $conn->query($sql_categories);
     }
 }
 </style>
+
+<?php include __DIR__ . '/includes/footer.php'; ?>

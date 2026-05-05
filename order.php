@@ -1,78 +1,54 @@
 <?php
-require_once 'config/config.php';
-require_once 'config/database.php';
-require_once 'includes/auth.php';
-session_start();
+// Include config FIRST - session settings must be set before session_start()
+require_once __DIR__ . '/config/config.php';
+
+// Start session after config is loaded
+if (session_status() == PHP_SESSION_NONE) {
+    session_start();
+}
+
+require_once __DIR__ . '/config/database.php';
+require_once __DIR__ . '/includes/auth.php';
 
 require_customer_login();
 $customer = current_customer();
 $error = '';
 
-// Get payment methods from database
-$sql_methods = "SELECT Nama_Metode FROM t_metode_pembayaran WHERE Status_Aktif = 1 ORDER BY ID_Metode ASC";
-$result_methods = $conn->query($sql_methods);
-$payment_methods = [];
-while ($row = $result_methods->fetch_assoc()) {
-    $payment_methods[] = $row['Nama_Metode'];
-}
-
 $selected_product_id = isset($_GET['product_id']) ? (int)$_GET['product_id'] : 0;
 
 $sql_products = "SELECT ID_Produk AS id, Nama_Produk AS name, Harga AS price, Stok AS stock, Gambar 
-                 FROM t_produk ORDER BY Nama_Produk";
-$result_products = $conn->query($sql_products);
-$products_cache = [];
-while ($row = $result_products->fetch_assoc()) {
-    $products_cache[$row['id']] = $row;
+                 FROM t_produk WHERE ID_Produk = ? LIMIT 1";
+$stmt = $conn->prepare($sql_products);
+$stmt->bind_param("i", $selected_product_id);
+$stmt->execute();
+$result_product = $stmt->get_result();
+$product = $result_product->fetch_assoc();
+
+// Redirect to products if product not found
+if (!$product || $selected_product_id <= 0) {
+    header('Location: products.php');
+    exit;
 }
-$result_products->data_seek(0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $product_id = (int) ($_POST['product_id'] ?? 0);
     $quantity = max(1, (int) ($_POST['quantity'] ?? 1));
-    $payment_method = trim($_POST['payment_method'] ?? '');
-
-    if ($product_id <= 0 || !isset($products_cache[$product_id])) {
-        $error = 'Silakan pilih produk yang valid.';
-    } elseif (!in_array($payment_method, $payment_methods)) {
-        $error = 'Metode pembayaran tidak valid.';
+    
+    if ($quantity > $product['stock']) {
+        $error = 'Stok produk tidak mencukupi. Stok tersedia: ' . $product['stock'];
     } else {
-        $product = $products_cache[$product_id];
-        if ($quantity > $product['stock']) {
-            $error = 'Stok produk tidak mencukupi.';
-        } else {
-            $total_price = $product['price'] * $quantity;
-
-            $conn->begin_transaction();
-            try {
-                $sql_order = "INSERT INTO t_pembelian (ID_User, ID_Produk, Tanggal_Beli, Jumlah_Beli, Total_Harga, Status_Order)
-                              VALUES (?, ?, CURDATE(), ?, ?, 'pending')";
-                $stmt_order = $conn->prepare($sql_order);
-                $stmt_order->bind_param("iiid", $customer['id'], $product_id, $quantity, $total_price);
-                $stmt_order->execute();
-                $order_id = $conn->insert_id;
-
-                $sql_payment = "INSERT INTO t_pembayaran (ID_Pembelian, Status, Metode_Bayar, Tanggal_Bayar)
-                                VALUES (?, 'pending', ?, NULL)";
-                $stmt_payment = $conn->prepare($sql_payment);
-                $stmt_payment->bind_param("is", $order_id, $payment_method);
-                $stmt_payment->execute();
-
-                $sql_stock = "UPDATE t_produk SET Stok = Stok - ? WHERE ID_Produk = ?";
-                $stmt_stock = $conn->prepare($sql_stock);
-                $stmt_stock->bind_param("ii", $quantity, $product_id);
-                $stmt_stock->execute();
-
-                $conn->commit();
-                header("Location: order-success.php?id=" . $order_id);
-                exit;
-            } catch (Exception $e) {
-                $conn->rollback();
-                $error = 'Terjadi kesalahan saat membuat pesanan. Silakan coba lagi.';
-            }
-        }
+        // Create temporary order without adding to cart
+        // Store product data in session for direct checkout
+        $_SESSION['direct_purchase'] = [
+            'product_id' => $selected_product_id,
+            'product_name' => $product['name'],
+            'product_price' => $product['price'],
+            'quantity' => $quantity,
+            'subtotal' => $product['price'] * $quantity
+        ];
+        
+        header('Location: checkout.php');
+        exit;
     }
-    $selected_product_id = $product_id;
 }
 ?>
 <!DOCTYPE html>
@@ -91,7 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <section class="page-header">
         <div class="container">
             <h1>Pesan Produk</h1>
-            <p>Pilih produk dan metode pembayaran Anda</p>
+            <p>Pilih jumlah dan lanjutkan ke pembayaran</p>
         </div>
     </section>
 
@@ -106,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endif; ?>
                     <form method="POST" class="order-form">
                         <h2>Informasi Pelanggan</h2>
-                        <div class="form-row">
+                        <div class="form-group">
                             <div class="form-group">
                                 <label>Nama Lengkap</label>
                                 <input type="text" value="<?php echo htmlspecialchars($customer['name']); ?>" disabled>
@@ -117,53 +93,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </div>
                         </div>
                         <div class="form-group">
-                            <label>No. Telepon</label>
+                            <label>No. WhatsApp</label>
                             <input type="text" value="<?php echo htmlspecialchars($customer['phone'] ?: '-'); ?>" disabled>
                         </div>
 
                         <h2>Detail Pesanan</h2>
                         <div class="form-group">
-                            <label for="product_id">Produk</label>
-                            <select name="product_id" id="product_id" required>
-                                <option value="">-- Pilih Produk --</option>
-                                <?php while($prod = $result_products->fetch_assoc()): ?>
-                                    <option value="<?php echo $prod['id']; ?>"
-                                            data-price="<?php echo $prod['price']; ?>"
-                                            data-stock="<?php echo $prod['stock']; ?>"
-                                            <?php echo $selected_product_id === (int)$prod['id'] ? 'selected' : ''; ?>>
-                                        <?php echo htmlspecialchars($prod['name']); ?> - Rp <?php echo number_format($prod['price'], 0, ',', '.'); ?> (Stok: <?php echo $prod['stock']; ?>)
-                                    </option>
-                                <?php endwhile; ?>
-                            </select>
+                            <label>Produk</label>
+                            <div class="product-display">
+                                <h3><?php echo htmlspecialchars($product['name']); ?></h3>
+                                <p class="product-price">Rp <?php echo number_format($product['price'], 0, ',', '.'); ?> per item</p>
+                            </div>
                         </div>
 
-                        <div class="form-row">
-                            <div class="form-group">
-                                <label for="quantity">Jumlah</label>
-                                <input type="number" name="quantity" id="quantity" min="1" value="<?php echo isset($_POST['quantity']) ? (int)$_POST['quantity'] : 1; ?>" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="payment_method">Metode Pembayaran</label>
-                                <select name="payment_method" id="payment_method" required>
-                                    <option value="">-- Pilih Metode --</option>
-                                    <?php foreach ($payment_methods as $method): ?>
-                                        <option value="<?php echo $method; ?>" <?php echo (isset($_POST['payment_method']) && $_POST['payment_method'] === $method) ? 'selected' : ''; ?>>
-                                            <?php echo $method; ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
+                        <div class="form-group">
+                            <label for="quantity">Jumlah</label>
+                            <input type="number" name="quantity" id="quantity" min="1" max="<?php echo $product['stock']; ?>" value="1" required>
+                            <small class="stock-info">Stok tersedia: <?php echo $product['stock']; ?> item</small>
                         </div>
 
                         <div class="order-summary">
                             <h3>Ringkasan Pesanan</h3>
                             <div class="summary-item">
-                                <span>Total Produk:</span>
-                                <span id="summary-quantity">1</span>
+                                <span>Produk:</span>
+                                <span><?php echo htmlspecialchars($product['name']); ?></span>
                             </div>
                             <div class="summary-item">
-                                <span>Estimasi Total:</span>
-                                <span id="summary-total">Rp 0</span>
+                                <span>Harga Satuan:</span>
+                                <span>Rp <?php echo number_format($product['price'], 0, ',', '.'); ?></span>
+                            </div>
+                            <div class="summary-item">
+                                <span>Jumlah:</span>
+                                <span id="summary-quantity">1</span>
+                            </div>
+                            <div class="summary-divider"></div>
+                            <div class="summary-item" style="font-weight: bold; font-size: 1.1rem;">
+                                <span>Total:</span>
+                                <span id="summary-total">Rp <?php echo number_format($product['price'], 0, ',', '.'); ?></span>
                             </div>
                         </div>
 
@@ -179,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <i class="fas fa-credit-card"></i>
                         <div>
                             <h4>Metode Pembayaran</h4>
-                            <p>COD (Bayar di Tempat) atau Dana sesuai pilihan Anda.</p>
+                            <p>Pilih metode pembayaran sesuai pilihan Anda.</p>
                         </div>
                     </div>
                     <div class="info-item">
@@ -204,27 +170,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php include __DIR__ . '/includes/footer.php'; ?>
 
     <script>
-        const productSelect = document.getElementById('product_id');
         const quantityInput = document.getElementById('quantity');
         const summaryQuantity = document.getElementById('summary-quantity');
         const summaryTotal = document.getElementById('summary-total');
+        const price = <?php echo $product['price']; ?>;
+        const maxStock = <?php echo $product['stock']; ?>;
 
         function updateSummary() {
-            const selectedOption = productSelect.options[productSelect.selectedIndex];
-            const price = parseFloat(selectedOption.getAttribute('data-price')) || 0;
-            const stock = parseInt(selectedOption.getAttribute('data-stock')) || 0;
             const quantity = Math.max(1, parseInt(quantityInput.value) || 1);
-
-            if (stock && quantity > stock) {
-                quantityInput.value = stock;
+            
+            if (quantity > maxStock) {
+                quantityInput.value = maxStock;
+                return;
             }
 
-            summaryQuantity.textContent = quantityInput.value;
-            const total = price * quantityInput.value;
+            summaryQuantity.textContent = quantity;
+            const total = price * quantity;
             summaryTotal.textContent = 'Rp ' + total.toLocaleString('id-ID');
         }
 
-        productSelect.addEventListener('change', updateSummary);
         quantityInput.addEventListener('input', updateSummary);
         document.addEventListener('DOMContentLoaded', updateSummary);
     </script>

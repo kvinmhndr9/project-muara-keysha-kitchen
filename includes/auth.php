@@ -1,4 +1,10 @@
 <?php
+// Include config if not already included (for constants like APP_URL)
+if (!defined('APP_URL')) {
+    require_once __DIR__ . '/../config/config.php';
+}
+
+// Start session if not already started
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -15,15 +21,17 @@ function current_admin() {
 
 function require_customer_login() {
     if (!current_customer()) {
+        require_once __DIR__ . '/../config/config.php';
         $redirect = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
-        header('Location: /pbo/auth/login.php?redirect=' . urlencode($redirect));
+        header('Location: ' . APP_URL . '/auth/login.php?redirect=' . urlencode($redirect));
         exit;
     }
 }
 
 function require_admin_login() {
     if (!current_admin()) {
-        header('Location: /pbo/admin/login.php');
+        require_once __DIR__ . '/../config/config.php';
+        header('Location: ' . APP_URL . '/admin/login.php');
         exit;
     }
 }

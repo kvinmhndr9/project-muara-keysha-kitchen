@@ -7,26 +7,48 @@ if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
+// Disable caching
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Cache-Control: post-check=0, pre-check=0", false);
+header("Pragma: no-cache");
+header("Expires: 0");
+
 require_admin_login();
 $admin = current_admin();
 
 $success_message = '';
 $error_message = '';
 
-// Handle order status update
+// Handle order/payment status update from admin actions
 if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action'])) {
     if ($_POST['action'] == 'update_status') {
-        $order_id = intval($_POST['order_id']);
-        $new_status = $_POST['status'];
-        
-        $sql = "UPDATE t_pembelian SET Status_Order = ? WHERE ID_Pembelian = ?";
-        $stmt = $conn->prepare($sql);
-        $stmt->bind_param("si", $new_status, $order_id);
-        
-        if ($stmt->execute()) {
-            $success_message = "Status pesanan berhasil diperbarui!";
+        $token = $_POST['csrf_token'] ?? '';
+        if (!validateCSRFToken($token)) {
+            $error_message = "Token tidak valid.";
         } else {
-            $error_message = "Gagal memperbarui status pesanan!";
+            $order_id = intval($_POST['order_id']);
+            $new_status = $_POST['status'] ?? '';
+
+            // Only allow order statuses: pending, diproses, selesai
+            $allowed_status = ['pending', 'diproses', 'selesai'];
+            if (!in_array($new_status, $allowed_status, true)) {
+                $error_message = 'Status tidak valid.';
+            } else {
+                // Update order status in t_pembelian (NOT payment status)
+                $sql = "UPDATE t_pembelian SET Status_Order = ? WHERE ID_Pembelian = ?";
+                $stmt = $conn->prepare($sql);
+                if ($stmt) {
+                    $stmt->bind_param("si", $new_status, $order_id);
+                    if ($stmt->execute()) {
+                        $success_message = "Status pesanan berhasil diperbarui!";
+                    } else {
+                        $error_message = "Gagal memperbarui status pesanan: " . $stmt->error;
+                    }
+                    $stmt->close();
+                } else {
+                    $error_message = 'Gagal menyiapkan query update: ' . $conn->error;
+                }
+            }
         }
     }
 }
@@ -59,14 +81,14 @@ $result_orders = $conn->query($sql);
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>1.2 Transaksi - Admin Panel</title>
+    <title>Transaksi - Admin Panel</title>
     <link rel="stylesheet" href="../assets/css/admin.css?v=<?php echo time(); ?>">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div class="admin-container">
-        <?php include 'includes/admin-header.php'; ?>
+        <?php include __DIR__ . '/includes/admin-header.php'; ?>
         
         <div class="admin-content">
             <!-- Messages -->
@@ -87,8 +109,8 @@ $result_orders = $conn->query($sql);
             <!-- Header -->
             <div class="page-header">
                 <div>
-                    <h1><i class="fas fa-exchange-alt"></i> 1.2 Transaksi</h1>
-                    <p>Data pembelian dan status transaksi (sesuai DFD 1.2)</p>
+                    <h1><i class="fas fa-exchange-alt"></i>Transaksi</h1>
+                    <p>Data pembelian dan status transaksi</p>
                 </div>
             </div>
 
@@ -139,7 +161,7 @@ $result_orders = $conn->query($sql);
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="status-badge payment-<?php echo $order['payment_status'] ?: 'pending'; ?>">
+                                        <span class="status-badge payment-<?php echo $order['payment_status'] ?: 'pending'; ?>" data-order-id="<?php echo $order['ID_Pembelian']; ?>" data-payment-id="payment-status-<?php echo $order['ID_Pembelian']; ?>">
                                             <?php echo ucfirst($order['payment_status'] ?: 'pending'); ?>
                                         </span>
                                     </td>
@@ -149,9 +171,20 @@ $result_orders = $conn->query($sql);
                                             <a href="order-detail.php?id=<?php echo $order['ID_Pembelian']; ?>" class="btn btn-sm btn-info">
                                                 <i class="fas fa-eye"></i>
                                             </a>
-                                            <button class="btn btn-sm btn-warning" onclick="updateStatus(<?php echo $order['ID_Pembelian']; ?>, '<?php echo $order['Status_Order']; ?>')">
-                                                <i class="fas fa-edit"></i>
-                                            </button>
+                                            <form method="POST" style="display:inline-flex; gap:0.5rem; align-items:center;" class="order-status-form" data-order-id="<?php echo $order['ID_Pembelian']; ?>">
+                                                <input type="hidden" name="action" value="update_status">
+                                                <input type="hidden" name="order_id" value="<?php echo $order['ID_Pembelian']; ?>">
+                                                <input type="hidden" name="csrf_token" value="<?php echo generateCSRFToken(); ?>">
+                                                <select name="status" class="order-status-select" data-current="<?php echo $order['Status_Order']; ?>">
+                                                    <option value="pending" <?php echo $order['Status_Order'] === 'pending' ? 'selected' : ''; ?>>Pending</option>
+                                                    <option value="diproses" <?php echo $order['Status_Order'] === 'diproses' ? 'selected' : ''; ?>>Diproses</option>
+                                                    <option value="selesai" <?php echo $order['Status_Order'] === 'selesai' ? 'selected' : ''; ?>>Selesai</option>
+                                                </select>
+                                                <button type="submit" class="btn btn-sm btn-warning">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                            </form>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -168,56 +201,9 @@ $result_orders = $conn->query($sql);
         </div>
     </div>
 
-    <!-- Status Update Modal -->
-    <div id="statusModal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>Update Status Pesanan</h2>
-                <button class="close" onclick="closeModal('statusModal')">&times;</button>
-            </div>
-            <form method="POST">
-                <input type="hidden" name="action" value="update_status">
-                <input type="hidden" name="order_id" id="orderId">
-                
-                <div class="form-group">
-                    <label for="status">Status Baru</label>
-                    <select name="status" id="status" required>
-                        <option value="pending">Menunggu</option>
-                        <option value="diproses">Diproses</option>
-                        <option value="dikirim">Dikirim</option>
-                        <option value="selesai">Selesai</option>
-                    </select>
-                </div>
-                
-                <div class="form-actions">
-                    <button type="button" class="btn btn-secondary" onclick="closeModal('statusModal')">Batal</button>
-                    <button type="submit" class="btn btn-primary">Update Status</button>
-                </div>
-            </form>
-        </div>
-    </div>
+    
 
-    <script>
-        function updateStatus(orderId, currentStatus) {
-            document.getElementById('orderId').value = orderId;
-            document.getElementById('status').value = currentStatus;
-            document.getElementById('statusModal').style.display = 'block';
-        }
-
-        function closeModal(modalId) {
-            document.getElementById(modalId).style.display = 'none';
-        }
-
-        // Close modal when clicking outside
-        window.onclick = function(event) {
-            const modals = document.querySelectorAll('.modal');
-            modals.forEach(modal => {
-                if (event.target == modal) {
-                    modal.style.display = 'none';
-                }
-            });
-        }
-    </script>
+    
 
     <style>
         .modal {
@@ -291,11 +277,6 @@ $result_orders = $conn->query($sql);
             color: #0c5460;
         }
 
-        .status-dikirim {
-            background: #d4edda;
-            color: #155724;
-        }
-
         .status-selesai {
             background: #cce5ff;
             color: #004085;
@@ -304,6 +285,16 @@ $result_orders = $conn->query($sql);
         .payment-pending {
             background: #fff3cd;
             color: #856404;
+        }
+
+        .payment-diproses {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        .payment-selesai {
+            background: #d4edda;
+            color: #155724;
         }
 
         .payment-sukses {
@@ -316,5 +307,110 @@ $result_orders = $conn->query($sql);
             color: #721c24;
         }
     </style>
+
+    <script>
+    // Auto-sync payment status from payment-methods.php every 3 seconds
+    setInterval(() => {
+        fetch('get-payment-status.php', {
+            method: 'GET',
+            cache: 'no-store'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.payments) {
+                // Update each order's payment status
+                Object.entries(data.payments).forEach(([orderId, status]) => {
+                    const badge = document.querySelector(`span[data-order-id="${orderId}"]`);
+                    
+                    if (badge && status !== badge.textContent.toLowerCase()) {
+                        // Update badge
+                        badge.classList.remove('payment-pending', 'payment-diproses', 'payment-selesai', 'payment-sukses', 'payment-gagal');
+                        badge.classList.add('payment-' + status);
+                        badge.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+                    }
+                });
+            }
+        })
+        .catch(error => console.error('Error syncing payment status:', error));
+    }, 3000);
+
+    // Handle order status update (Status Pesanan)
+    document.querySelectorAll('.order-status-form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const orderId = formData.get('order_id');
+            const newStatus = formData.get('status');
+            
+            const select = this.querySelector('select');
+            const button = this.querySelector('button');
+            const originalText = button.innerHTML;
+            
+            // Show loading state
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            button.disabled = true;
+            
+            fetch(window.location.href, {
+                method: 'POST',
+                body: formData,
+                cache: 'no-store'
+            })
+            .then(response => response.text())
+            .then(data => {
+                // Reset button
+                button.innerHTML = originalText;
+                button.disabled = false;
+                
+                // Find the status badge in the same row
+                const row = form.closest('tr');
+                if (row) {
+                    const statusBadge = row.querySelector('.status-badge.status-' + (select.dataset.current || 'pending'));
+                    if (statusBadge) {
+                        statusBadge.classList.remove('status-pending', 'status-diproses', 'status-selesai');
+                        statusBadge.classList.add('status-' + newStatus);
+                        
+                        // Update text
+                        const labels = {
+                            'pending': 'Menunggu',
+                            'diproses': 'Diproses',
+                            'selesai': 'Selesai'
+                        };
+                        statusBadge.textContent = labels[newStatus] || newStatus;
+                    }
+                }
+                select.dataset.current = newStatus;
+                
+                // Show notification
+                showNotification('Status pesanan berhasil diperbarui', 'success');
+                
+                // Auto-reload page after 1.5 seconds
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                button.innerHTML = originalText;
+                button.disabled = false;
+                showNotification('Gagal memperbarui status', 'error');
+            });
+        });
+    });
+    
+    function showNotification(message, type) {
+        const notification = document.createElement('div');
+        notification.className = 'alert alert-' + type;
+        notification.innerHTML = '<i class="fas fa-' + (type === 'success' ? 'check-circle' : 'exclamation-circle') + '"></i> ' + message;
+        notification.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; width: 300px; padding: 1rem; border-radius: 4px;';
+        
+        document.body.appendChild(notification);
+        
+        setTimeout(() => {
+            notification.remove();
+        }, 3000);
+    }
+    </script>
 </body>
 </html>
+

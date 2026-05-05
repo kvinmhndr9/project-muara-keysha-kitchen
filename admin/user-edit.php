@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body>
     <div class="admin-container">
-        <?php include 'includes/admin-header.php'; ?>
+        <?php include __DIR__ . '/includes/admin-header.php'; ?>
         
         <div class="admin-content">
             <header class="content-header">
@@ -156,9 +156,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
 
-    <script src="../assets/js/admin.js"></script>
 </body>
 </html>
-
 
 

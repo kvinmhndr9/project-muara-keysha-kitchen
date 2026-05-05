@@ -16,12 +16,23 @@
                 <li><a href="products.php" class="<?php echo basename($_SERVER['PHP_SELF']) == 'products.php' ? 'active' : ''; ?>">
                     <i class="fas fa-box"></i> <span>Produk</span>
                 </a></li>
-                <li><a href="index.php" class="<?php echo basename($_SERVER['PHP_SELF']) == 'index.php' ? 'active' : ''; ?>">
+                <li><a href="manage-account.php" class="<?php echo basename($_SERVER['PHP_SELF']) == 'manage-account.php' ? 'active' : ''; ?>">
                     <i class="fas fa-users-cog"></i> <span>Akun</span>
                 </a></li>
-                <li><a href="payment-methods.php" class="<?php echo basename($_SERVER['PHP_SELF']) == 'payment-methods.php' ? 'active' : ''; ?>">
-                    <i class="fas fa-credit-card"></i> <span>Pembayaran</span>
-                </a></li>
+                <li class="dropdown <?php echo (basename($_SERVER['PHP_SELF']) == 'manage-payment-methods.php' || basename($_SERVER['PHP_SELF']) == 'payment-methods.php') ? 'active' : ''; ?>">
+                    <a href="#" class="dropdown-toggle">
+                        <i class="fas fa-credit-card"></i> <span>Pembayaran</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a href="manage-payment-methods.php" class="<?php echo basename($_SERVER['PHP_SELF']) == 'manage-payment-methods.php' ? 'active' : ''; ?>">
+                            <i class="fas fa-cogs"></i> Kelola Metode
+                        </a></li>
+                        <li><a href="payment-methods.php" class="<?php echo basename($_SERVER['PHP_SELF']) == 'payment-methods.php' ? 'active' : ''; ?>">
+                            <i class="fas fa-list"></i> Status Pembayaran
+                        </a></li>
+                    </ul>
+                </li>
                 <li><a href="testimonials.php" class="<?php echo basename($_SERVER['PHP_SELF']) == 'testimonials.php' ? 'active' : ''; ?>">
                     <i class="fas fa-star"></i> <span>Ulasan</span>
                 </a></li>

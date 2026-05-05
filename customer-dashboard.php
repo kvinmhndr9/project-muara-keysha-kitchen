@@ -33,7 +33,17 @@ if ($customer) {
 $page_title = "Dashboard Pelanggan";
 $page_description = "Kelola akun Anda, lihat riwayat pembelian, dan berikan ulasan produk.";
 $feedback = null;
+
+// Get active tab from URL parameter or hash
 $active_tab = $_GET['tab'] ?? 'overview';
+
+// Check if hash is provided in URL (from order preview navigation)
+if (isset($_GET['hash'])) {
+    $hash = $_GET['hash'];
+    if ($hash === 'tab-riwayat' || $hash === 'orders') {
+        $active_tab = 'orders';
+    }
+}
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
@@ -142,15 +152,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         } elseif (strlen($new_password) < 6) {
             $feedback = ['type' => 'error', 'message' => 'Kata sandi minimal 6 karakter.'];
         } else {
-            $sql_check = "SELECT Kata_Sandi FROM t_user WHERE ID_User = ?";
+            $sql_check = "SELECT Password FROM t_user WHERE ID_User = ?";
             $stmt_check = $conn->prepare($sql_check);
             $stmt_check->bind_param("i", $customer['id']);
             $stmt_check->execute();
             $result = $stmt_check->get_result()->fetch_assoc();
 
-            if (password_verify($old_password, $result['Kata_Sandi'])) {
+           if (password_verify($old_password, $result['Password'])) {
                 $hashed_password = password_hash($new_password, PASSWORD_BCRYPT);
-                $sql_update = "UPDATE t_user SET Kata_Sandi = ? WHERE ID_User = ?";
+                $sql_update = "UPDATE t_user SET Password = ? WHERE ID_User = ?";
                 $stmt_update = $conn->prepare($sql_update);
                 $stmt_update->bind_param("si", $hashed_password, $customer['id']);
 
@@ -171,7 +181,39 @@ $sql_orders = "SELECT pb.ID_Pembelian AS id, pb.Tanggal_Beli, pb.Jumlah_Beli, pb
 $stmt_orders = $conn->prepare($sql_orders);
 $stmt_orders->bind_param("i", $customer['id']);
 $stmt_orders->execute();
-$orders = $stmt_orders->get_result();
+$orders_result = $stmt_orders->get_result();
+
+// Process orders and update status based on payment status
+$orders = [];
+while ($order = $orders_result->fetch_assoc()) {
+    // Update Status_Order berdasarkan Status Pembayaran
+    // Logika:
+    // - Pembayaran diproses → Status Pesanan = pending
+    // - Pembayaran selesai → Status Pesanan = diproses
+    // - Status Pesanan selesai → hanya manual oleh admin
+    if ($order['payment_status']) {
+        $new_order_status = null;
+        
+        if ($order['payment_status'] === 'diproses') {
+            $new_order_status = 'pending';
+        } elseif ($order['payment_status'] === 'selesai') {
+            $new_order_status = 'diproses';
+        }
+        
+        // Update status if needed
+        if ($new_order_status && $order['Status_Order'] !== $new_order_status && $order['Status_Order'] !== 'selesai') {
+            $sql_update = "UPDATE t_pembelian SET Status_Order = ? WHERE ID_Pembelian = ?";
+            $stmt_update = $conn->prepare($sql_update);
+            $stmt_update->bind_param("si", $new_order_status, $order['id']);
+            $stmt_update->execute();
+            
+            // Update the order data
+            $order['Status_Order'] = $new_order_status;
+        }
+    }
+    
+    $orders[] = $order;
+}
 
 // Get customer addresses - commented out since t_alamat doesn't exist
 // $sql_addresses = "SELECT * FROM t_alamat WHERE ID_User = ? ORDER BY Alamat_Default DESC";
@@ -229,10 +271,10 @@ $orders = $stmt_orders->get_result();
                         <div class="quick-actions">
                             <h3><i class="fas fa-bolt"></i> Menu Cepat</h3>
                             <div class="action-buttons">
-                                <a href="products.php" class="btn btn-primary">
+                                <a href="<?php echo APP_URL; ?>/products.php" class="btn btn-primary">
                                     <i class="fas fa-shopping-bag"></i> Belanja Produk
                                 </a>
-                                <a href="order.php" class="btn btn-primary">
+                                <a href="<?php echo APP_URL; ?>/order.php" class="btn btn-primary">
                                     <i class="fas fa-receipt"></i> Buat Pesanan
                                 </a>
                             </div>
@@ -326,9 +368,9 @@ $orders = $stmt_orders->get_result();
                     <div class="content-card">
                         <h2><i class="fas fa-shopping-bag"></i> Riwayat Pembelian</h2>
                         
-                        <?php if ($orders->num_rows > 0): ?>
+                        <?php if (!empty($orders)): ?>
                             <div class="orders-container">
-                                <?php while ($order = $orders->fetch_assoc()): ?>
+                                <?php foreach ($orders as $order): ?>
                                 <div class="order-card">
                                     <div class="order-card-header">
                                         <div>
@@ -348,12 +390,22 @@ $orders = $stmt_orders->get_result();
                                     </div>
 
                                     <div class="order-product">
-                                        <img src="<?php echo $order['Gambar'] ? '/' . ltrim($order['Gambar'], '/') : '/pbo/assets/images/default-product.jpg'; ?>" alt="<?php echo htmlspecialchars($order['Nama_Produk']); ?>">
+                                        <img src="<?php echo $order['Gambar'] ? APP_URL . '/assets/images/products/' . htmlspecialchars($order['Gambar']) : APP_URL . '/assets/images/default-product.jpg'; ?>" alt="<?php echo htmlspecialchars($order['Nama_Produk']); ?>">
                                         <div>
                                             <h4><?php echo htmlspecialchars($order['Nama_Produk']); ?></h4>
                                             <p>Jumlah: <?php echo (int)$order['Jumlah_Beli']; ?> pcs</p>
                                             <p class="price">Rp <?php echo number_format($order['Total_Harga'], 0, ',', '.'); ?></p>
                                         </div>
+                                    </div>
+
+                                    <!-- Tombol Aksi Pesanan -->
+                                    <div class="order-actions" style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #e9ecef; display: flex; gap: 1rem;">
+                                        <a href="<?php echo APP_URL; ?>/order-preview.php?id=<?php echo $order['id']; ?>" class="btn btn-info" style="flex: 1; text-align: center;">
+                                            <i class="fas fa-eye"></i> Preview
+                                        </a>
+                                        <a href="<?php echo APP_URL; ?>/order-success.php?id=<?php echo $order['id']; ?>" class="btn btn-success" style="flex: 1; text-align: center;">
+                                            <i class="fas fa-receipt"></i> Lihat Struk
+                                        </a>
                                     </div>
 
                                     <?php if ($order['payment_status'] === 'sukses' && !$order['ID_Ulasan'] && $order['ID_Pembayaran']): ?>
@@ -384,14 +436,14 @@ $orders = $stmt_orders->get_result();
                                         </div>
                                     <?php endif; ?>
                                 </div>
-                                <?php endwhile; ?>
+                                <?php endforeach; ?>
                             </div>
                         <?php else: ?>
                             <div class="empty-state">
                                 <i class="fas fa-shopping-bag"></i>
                                 <h4>Belum Ada Pembelian</h4>
                                 <p>Mulai belanja produk terbaik kami sekarang juga.</p>
-                                <a href="products.php" class="btn btn-primary">
+                                <a href="<?php echo APP_URL; ?>/products.php" class="btn btn-primary">
                                     <i class="fas fa-shopping-bag"></i> Belanja Sekarang
                                 </a>
                             </div>
@@ -434,3 +486,16 @@ $orders = $stmt_orders->get_result();
     </section>
 
     <?php include __DIR__ . '/includes/footer.php'; ?>
+
+    <script>
+        // Handle hash navigation for tabs
+        document.addEventListener('DOMContentLoaded', function() {
+            const hash = window.location.hash;
+            if (hash) {  
+                const tabName = hash.replace('#tab-', '');
+                if (tabName === 'riwayat') {
+                    window.location.href = '?tab=orders';
+                }
+            }
+        });
+    </script>

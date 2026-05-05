@@ -20,9 +20,6 @@ if ($flash) {
 <div class="alert alert-error" id="errorMessage">
     <i class="fas fa-exclamation-circle"></i>
     <?php echo htmlspecialchars($error_message); ?>
-    <button type="button" class="alert-close" onclick="closeAlert('errorMessage')">
-        <i class="fas fa-times"></i>
-    </button>
 </div>
 <?php endif; ?>
 
@@ -30,9 +27,6 @@ if ($flash) {
 <div class="alert alert-success" id="successMessage">
     <i class="fas fa-check-circle"></i>
     <?php echo htmlspecialchars($success_message); ?>
-    <button type="button" class="alert-close" onclick="closeAlert('successMessage')">
-        <i class="fas fa-times"></i>
-    </button>
 </div>
 <?php endif; ?>
 
@@ -105,34 +99,7 @@ if ($flash) {
 }
 </style>
 
-<script>
-function closeAlert(alertId) {
-    const alert = document.getElementById(alertId);
-    if (alert) {
-        alert.style.animation = 'fadeOut 0.3s ease forwards';
-        setTimeout(() => {
-            alert.remove();
-        }, 300);
-    }
-}
 
-// Auto-hide alerts after 5 seconds
-document.addEventListener('DOMContentLoaded', function() {
-    const alerts = document.querySelectorAll('.alert');
-    alerts.forEach(alert => {
-        setTimeout(() => {
-            if (alert.parentNode) {
-                alert.style.animation = 'fadeOut 0.3s ease forwards';
-                setTimeout(() => {
-                    if (alert.parentNode) {
-                        alert.remove();
-                    }
-                }, 300);
-            }
-        }, 5000);
-    });
-});
-</script>
 
 
 

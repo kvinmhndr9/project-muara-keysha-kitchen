@@ -7,8 +7,8 @@
                     <p>UMKM olahan nanas berkualitas tinggi dengan cita rasa autentik yang menggugah selera.</p>
                     <div class="social-links">
                         <a href="#" class="social-link" title="Facebook"><i class="fab fa-facebook"></i></a>
-                        <a href="#" class="social-link" title="Instagram"><i class="fab fa-instagram"></i></a>
-                        <a href="#" class="social-link" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+                        <a href="https://instagram.com/keyshakitchen" class="social-link" title="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://wa.me/6281222103100" class="social-link" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
                         <a href="#" class="social-link" title="YouTube"><i class="fab fa-youtube"></i></a>
                     </div>
                 </div>
@@ -18,66 +18,34 @@
                         <li><a href="<?php echo APP_URL; ?>/index.php">Beranda</a></li>
                         <li><a href="<?php echo APP_URL; ?>/products.php">Produk</a></li>
                         <li><a href="<?php echo APP_URL; ?>/about.php">Tentang Kami</a></li>
-                        <li><a href="<?php echo APP_URL; ?>/contact.php">Kontak</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
                     <h4>Produk</h4>
                     <ul>
-                        <li><a href="<?php echo APP_URL; ?>/products.php?kategori=Elektronik">Elektronik</a></li>
-                        <li><a href="<?php echo APP_URL; ?>/products.php?kategori=Aksesoris">Aksesoris</a></li>
-                        <li><a href="<?php echo APP_URL; ?>/products.php?kategori=Lainnya">Lainnya</a></li>
+                        <li><a href="<?php echo APP_URL; ?>/search.php?q=De%20Pineapple">De Pineapple</a></li>
+                        <li><a href="<?php echo APP_URL; ?>/search.php?q=Strudel%20Nanas">Strudel Nanas</a></li>
+                        <li><a href="<?php echo APP_URL; ?>/search.php?q=Pineapple%20Pie%20Panas%20Bang">Pineapple Pie Panas Bang</a></li>
+                        <li><a href="<?php echo APP_URL; ?>/search.php?q=Bolu%20Gulung%20Nanas">Bolu Gulung Nanas</a></li>
                     </ul>
                 </div>
                 <div class="footer-section">
                     <h4>Kontak</h4>
-                    <p><i class="fas fa-phone"></i> +62 812-3456-7890</p>
-                    <p><i class="fas fa-envelope"></i> info@nanassegar.com</p>
-                    <p><i class="fas fa-map-marker-alt"></i> Jl. Nanas Segar No. 123<br>Kecamatan Buah-buahan, Kota Tropis</p>
+                    <p><i class="fas fa-phone"></i> +62 812-2210-3100</p>
+                    <p><i class="fab fa-instagram"></i> @keyshakitchen</p>
+                    <p><i class="fas fa-map-marker-alt"></i> Harva Residence, Blok Harmonia 1, Sukamekar, RT 70, RW 19,<br>Kelurahan Cigadung, Kecamatan Subang, Kabupaten Subang 41213.</p>
                 </div>
             </div>
             <div class="footer-bottom">
                 <div class="footer-bottom-content">
                     <p>&copy; <?php echo date('Y'); ?> <?php echo APP_NAME; ?>. All rights reserved.</p>
-                    <div class="footer-links">
-                        <a href="<?php echo APP_URL; ?>/privacy-policy.php">Kebijakan Privasi</a>
-                        <a href="<?php echo APP_URL; ?>/terms-of-service.php">Syarat & Ketentuan</a>
-                        <a href="<?php echo APP_URL; ?>/sitemap.php">Sitemap</a>
-                    </div>
                 </div>
             </div>
         </div>
     </footer>
 
-    <!-- Back to Top Button -->
-    <button class="back-to-top" id="backToTop" title="Kembali ke Atas">
-        <i class="fas fa-arrow-up"></i>
-    </button>
-
-    <!-- JavaScript -->
-    <script src="<?php echo APP_URL; ?>/assets/js/script.js"></script>
-    
-    <!-- Additional JavaScript -->
-    <?php if (isset($additional_js)): ?>
-        <?php foreach ($additional_js as $js): ?>
-            <script src="<?php echo $js; ?>"></script>
-        <?php endforeach; ?>
-    <?php endif; ?>
-
-    <!-- Analytics (Add your analytics code here) -->
-    <?php if (isProduction()): ?>
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=GA_MEASUREMENT_ID"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'GA_MEASUREMENT_ID');
-    </script>
-    <?php endif; ?>
-
     <!-- WhatsApp Floating Button -->
-    <a href="https://wa.me/6281234567890" class="whatsapp-float" target="_blank" title="Chat via WhatsApp">
+    <a href="https://wa.me/6281222103100" class="whatsapp-float" target="_blank" title="Chat via WhatsApp">
         <i class="fab fa-whatsapp"></i>
     </a>
 
@@ -217,27 +185,48 @@
     </style>
 
     <script>
-    // Back to top functionality
-    window.addEventListener('scroll', function() {
-        const backToTop = document.getElementById('backToTop');
-        if (window.scrollY > 300) {
-            backToTop.style.display = 'block';
-        } else {
-            backToTop.style.display = 'none';
-        }
-    });
+    // Update cart count on page load and periodically
+    function updateCartCount() {
+        fetch('<?php echo APP_URL; ?>/api/cart-count.php')
+            .then(response => response.json())
+            .then(data => {
+                const cartBadge = document.getElementById('cart-count');
+                if (cartBadge) {
+                    const count = parseInt(data.count) || 0;
+                    if (count > 0) {
+                        cartBadge.textContent = count;
+                        cartBadge.style.visibility = 'visible';
+                        cartBadge.style.opacity = '1';
+                        cartBadge.style.display = 'flex';
+                    } else {
+                        cartBadge.style.visibility = 'hidden';
+                        cartBadge.style.opacity = '0';
+                        cartBadge.style.display = 'none';
+                    }
+                }
+            })
+            .catch(error => console.log('Error updating cart count:', error));
+    }
 
-    document.getElementById('backToTop').addEventListener('click', function() {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
+    // Update cart count on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        // Set initial badge state to hidden
+        const cartBadge = document.getElementById('cart-count');
+        if (cartBadge) {
+            cartBadge.style.visibility = 'hidden';
+            cartBadge.style.opacity = '0';
+        }
+        
+        // Update cart count
+        updateCartCount();
+        
+        // Refresh cart count every 2 seconds
+        setInterval(updateCartCount, 2000);
     });
     </script>
+
 </body>
 </html>
-
-
 
 
 

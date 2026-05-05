@@ -5,8 +5,8 @@ if (session_status() == PHP_SESSION_NONE) {
 }
 
 // Include configuration
-require_once 'config/config.php';
-require_once 'config/database.php';
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../config/database.php';
 
 // Get current page for active navigation
 $current_page = basename($_SERVER['PHP_SELF'], '.php');
@@ -34,7 +34,7 @@ $current_page = basename($_SERVER['PHP_SELF'], '.php');
     <link rel="icon" type="image/x-icon" href="<?php echo APP_URL; ?>/assets/images/favicon.ico">
     
     <!-- CSS -->
-    <link rel="stylesheet" href="<?php echo APP_URL; ?>/assets/css/style.css">
+    <link rel="stylesheet" href="<?php echo APP_URL; ?>/assets/css/style.css?v=<?php echo time() % 1000; ?>">
     
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
@@ -54,35 +54,45 @@ $current_page = basename($_SERVER['PHP_SELF'], '.php');
     <header class="header">
         <nav class="navbar">
             <div class="nav-container">
-                <a href="index.php" class="nav-brand">
-                    <img src="/pbo/assets/images/logo-keysha.png" alt="Keysha Kitchen" class="brand-logo" style="height: 40px; width: auto; margin-right: 10px;">
+                <a href="<?php echo APP_URL; ?>/index.php" class="nav-brand">
+                    <img src="<?php echo APP_URL; ?>/assets/images/logo-keysha.png" alt="Keysha Kitchen" class="brand-logo" style="height: 40px; width: auto; margin-right: 10px;">
                     <span class="brand-name">Keysha Kitchen</span>
                 </a>
                 
                 <ul class="nav-menu">
                     <li class="nav-item">
-                        <a href="index.php" class="nav-link <?php echo $current_page == 'index' ? 'active' : ''; ?>">Beranda</a>
+                        <a href="<?php echo APP_URL; ?>/index.php" class="nav-link <?php echo $current_page == 'index' ? 'active' : ''; ?>">Beranda</a>
                     </li>
                     <li class="nav-item">
-                        <a href="products.php" class="nav-link <?php echo $current_page == 'products' ? 'active' : ''; ?>">Produk</a>
+                        <a href="<?php echo APP_URL; ?>/products.php" class="nav-link <?php echo $current_page == 'products' ? 'active' : ''; ?>">Produk</a>
                     </li>
                     <li class="nav-item">
-                        <a href="about.php" class="nav-link <?php echo $current_page == 'about' ? 'active' : ''; ?>">Tentang Kami</a>
+                        <a href="<?php echo APP_URL; ?>/about.php" class="nav-link <?php echo $current_page == 'about' ? 'active' : ''; ?>">Tentang Kami</a>
                     </li>
                 </ul>
 
                 <div class="nav-actions">
+                    <?php 
+                    // Only show cart button if customer is logged in
+                    if (!empty($_SESSION['customer'])): 
+                    ?>
+                    <a href="<?php echo APP_URL; ?>/cart.php" class="nav-cart-btn">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span class="cart-badge" id="cart-count">0</span>
+                    </a>
+                    <?php endif; ?>
+
                     <?php if (!empty($_SESSION['customer'])): ?>
-                        <a href="customer-dashboard.php" class="nav-user-btn">
+                        <a href="<?php echo APP_URL; ?>/customer-dashboard.php" class="nav-user-btn">
                             <i class="fas fa-user-circle"></i>
                             <span><?php echo htmlspecialchars($_SESSION['customer']['name']); ?></span>
                         </a>
-                        <a href="auth/logout.php" class="nav-logout-btn">
+                        <a href="<?php echo APP_URL; ?>/auth/logout.php" class="nav-logout-btn">
                             <i class="fas fa-sign-out-alt"></i>
                             <span>Keluar</span>
                         </a>
                     <?php else: ?>
-                        <a href="auth/login.php" class="nav-login-btn">
+                        <a href="<?php echo APP_URL; ?>/auth/login.php" class="nav-login-btn">
                             <i class="fas fa-user-circle"></i>
                             <span>Masuk</span>
                         </a>
@@ -100,7 +110,7 @@ $current_page = basename($_SERVER['PHP_SELF'], '.php');
     </header>
 
     <!-- Messages -->
-    <?php include 'includes/messages.php'; ?>
+    <?php include __DIR__ . '/messages.php'; ?>
 
 
 

@@ -49,7 +49,16 @@ if (!$order) {
     exit;
 }
 
-$product_image = $order['Gambar'] ? '../assets/images/products/' . $order['Gambar'] : '../assets/images/default-product.jpg';
+// Bangun URL gambar produk yang robust untuk berbagai format penyimpanan
+$product_image = APP_URL . '/assets/images/default-product.jpg';
+if (!empty($order['Gambar'])) {
+    $img = trim($order['Gambar']);
+    if (strpos($img, 'assets/') === 0 || strpos($img, 'uploads/') === 0) {
+        $product_image = APP_URL . '/' . ltrim($img, '/');
+    } else {
+        $product_image = APP_URL . '/assets/images/products/' . ltrim($img, '/');
+    }
+}
 $status_labels = [
     'pending' => 'Menunggu',
     'diproses' => 'Diproses',
@@ -78,7 +87,7 @@ $payment_labels = [
 </head>
 <body>
     <div class="admin-container">
-        <?php include 'includes/admin-header.php'; ?>
+        <?php include __DIR__ . '/includes/admin-header.php'; ?>
         
         <div class="admin-content">
             <div class="page-header">
@@ -171,9 +180,12 @@ $payment_labels = [
                         </div>
                         <div class="info-item">
                             <label>Status Pembayaran:</label>
-                            <span class="status-badge payment-<?php echo $order['payment_status'] ?: 'pending'; ?>">
-                                <?php echo $payment_labels[$order['payment_status'] ?? 'pending']; ?>
-                            </span>
+<?php 
+$status_key = strtolower(trim($order['Status_Order']));
+?>
+<span class="status-badge status-<?php echo $status_key; ?>">
+    <?php echo $status_labels[$status_key] ?? htmlspecialchars($order['Status_Order']); ?>
+</span>
                         </div>
                         <div class="info-item">
                             <label>Tanggal Pembayaran:</label>
@@ -187,73 +199,95 @@ $payment_labels = [
 
     <style>
         .order-detail-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 2rem;
-        }
-        .info-grid {
-            display: grid;
-            gap: 1rem;
-        }
-        .info-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 0.75rem 0;
-            border-bottom: 1px solid var(--border-color);
-        }
-        .info-item:last-child {
-            border-bottom: none;
-        }
-        .info-item label {
-            font-weight: 600;
-            color: var(--text-primary);
-        }
-        .info-item span {
-            color: var(--text-secondary);
-        }
-        .total-amount {
-            font-weight: 700;
-            color: var(--primary-color);
-            font-size: 1.2rem;
-        }
-        .order-item {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-        }
-        .item-image {
-            width: 80px;
-            height: 80px;
-            border-radius: var(--border-radius);
-            overflow: hidden;
-        }
-        .item-image img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-        .item-details {
-            flex: 1;
-        }
-        .item-details h4 {
-            margin: 0 0 0.5rem 0;
-        }
-        .item-details p {
-            margin: 0.25rem 0;
-            color: var(--text-secondary);
-            font-size: 0.9rem;
-        }
-        .item-total {
-            font-weight: 600;
-            color: var(--primary-color);
-        }
-        .status-badge {
-            padding: 0.25rem 0.75rem;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 500;
-        }
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 2.5rem; /* jarak antar card */
+    margin-top: 20px;
+}
+
+.admin-card {
+    padding: 25px !important;
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+}
+
+.info-grid {
+    display: grid;
+    gap: 1.2rem;
+}
+
+.info-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;        /* padding lebih besar */
+    border-bottom: 1px solid var(--border-color);
+}
+
+.info-item:last-child {
+    border-bottom: none;
+}
+
+.info-item label {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+
+.info-item span {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
+.order-item {
+    display: flex;
+    gap: 1.2rem;
+    align-items: center;
+    padding-top: .5rem;
+}
+
+.item-image {
+    width: 80px;
+    height: 80px;
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    border: 1px solid #ddd;
+    background: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.item-image img {
+    width: 100%;
+    height: auto;       /* tidak merusak proporsi */
+    object-fit: contain; /* gambar utuh, tidak zoom */
+}
+.item-details h4 {
+    margin: 0 0 0.4rem 0;
+    font-size: 1.05rem;
+}
+
+.item-details p {
+    margin: 0.25rem 0;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.item-total {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.status-badge {
+    padding: 0.35rem 0.9rem;
+    border-radius: 25px;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
         .status-pending { background: #fff3cd; color: #856404; }
         .status-diproses { background: #d1ecf1; color: #0c5460; }
         .status-dikirim { background: #d4edda; color: #155724; }
@@ -264,12 +298,4 @@ $payment_labels = [
     </style>
 </body>
 </html>
-
-
-
-
-
-
-
-
 
